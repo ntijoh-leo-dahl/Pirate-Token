@@ -1,0 +1,40 @@
+@PirateToken_HostAddress = http://localhost:5288
+
+GET {{PirateToken_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
+
+GET {{PirateToken_HostAddress}}/Users
+Accept: application/json
+
+###
+
+GET {{PirateToken_HostAddress}}/Users/1
+Accept: application/json
+
+###
+
+POST {{PirateToken_HostAddress}}/Users
+Content-Type: application/json
+
+{
+  "username": "calicojack",
+  "password": "hoformoney"
+}
+
+###
+
+PUT {{PirateToken_HostAddress}}/Users/1
+Content-Type: application/json
+
+{
+  "username": "redbeard2",
+  "password": "rumsippin"
+}
+
+###
+
+DELETE {{PirateToken_HostAddress}}/Users/2
+
+###

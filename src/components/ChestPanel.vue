@@ -3,10 +3,6 @@
     <div class="seg" id="modes">
       <v-btn v-for="(m,k) in MODES" :key="k" variant="flat" :data-m="k" :class="{on:k===ui.mode}" @click="ui.mode=k">{{ m.l }}</v-btn>
     </div>
-    <div class="seg" id="weeks">
-      <v-btn v-for="(w,k) in WK" :key="k" variant="flat" :data-w="k" :title="w.d" :class="{on:+k===ui.W}" @click="setWeek(k)">Wk {{ k }} · {{ w.n }}{{ +k===4 ? ' ★' : '' }}</v-btn>
-    </div>
-
     <div class="stage" :data-hour="ui.mode!=='normal' ? 'true' : null">
       <div id="rays"></div><div id="lbeam"></div><div id="ring"></div><div id="loot"></div><canvas id="fx"></canvas>
       <svg id="chest" viewBox="0 0 300 270" aria-label="Skull treasure chest">
@@ -60,10 +56,9 @@
     </div>
     <div class="btns">
       <v-btn id="auto" class="p" variant="flat" @click="call('toggleAuto')">{{ ui.auto ? '■ Stop' : '▶ Open until Pirate Token' }}</v-btn>
-      <v-btn id="week" variant="flat" @click="call('newWeek')">New week</v-btn>
       <v-btn id="reset" variant="flat" @click="call('resetAll')">Reset all</v-btn>
       <v-btn id="mute" variant="flat" title="Sound" @click="ui.muted=!ui.muted">{{ ui.muted ? '🔇' : '🔊' }}</v-btn>
-    </div>
+    </div>  
     <div class="chkw">
       <v-checkbox id="once" v-model="ui.once" color="#ff8a1f" density="compact" hide-details label="Weekly treasures are one-time (Gizmos repeat)" />
     </div>
@@ -77,8 +72,10 @@
 
 <script setup>
 import { reactive, watch, nextTick } from 'vue'
-import { ui, S, R, MODES, WK, engine, setWeek } from '../game/store.js'
+import { ui, S, R, MODES, GZ, engine, itemFor } from '../game/store.js'
 import { openChestsBatch } from '../game/drops.js'
+import { api } from '../api/api.js'
+import { playReveal } from '../game/reveal.js'
 
 const OPEN = [
   { n: 1, l: 'Open 1' }, { n: 10, l: '×10' }, { n: 100, l: '×100' },
@@ -98,13 +95,68 @@ const call = (fn, ...args) => engine.value?.[fn]?.(...args)
  *   paintResults(drops, count)        from overlays.js — the #result panel and
  *                                     the beam; returns { reward, isBatch, item }
  *   playReveal(reward, isBatch, item) from reveal.js — charge-up, lid, sparks
+ *   bestReward(itemNames)             below in this file — the rarest of the
+ *                                     item strings the server sent back, ready
+ *                                     to hand to playReveal as `reward`
  *
  * openChestsBatch is imported below because it touches no DOM. The two paint
  * helpers only use the DOM inside their functions, so importing them here is
  * safe too — engine.js is the only module that touches the DOM on load.
  */
-function openMany(count) {
-  console.log(count)
+async function openMany(count) {
+  const itemarray = await api.rollFixed(count)
+  const best = bestReward(itemarray)
+  if(count !== 1) {
+    playReveal(best, true, best)
+  }
+  playReveal(best, false, best)
+  
+}
+
+/**
+ * The item names each tier can answer to, taken from store.js so the two
+ * files cannot drift apart. R is already ordered rarest first — index 0 is the
+ * Weekly Gold Outfit, index 6 the Gizmos — which makes the lowest index in R
+ * the best reward. The Gizmo tier covers all five names in GZ at once.
+ */
+const TIER_ITEM_NAMES = R.map(reward =>
+  reward.id === 'giz' ? GZ.map(([name]) => name) : [itemFor(reward).name]
+)
+
+/** Ignore case, spacing and curly-vs-straight apostrophes when comparing. */
+const normalise = name =>
+  String(name ?? '')
+    .replace(/[‘’]/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
+
+/** The name out of one server entry — a plain string or a { name } object. */
+const nameOf = entry => (typeof entry === 'string' ? entry : entry?.name)
+
+/** Index in R for one item string, or -1 for "Nothing" or an unknown name. */
+function tierIndexOfItem(itemName) {
+  const wanted = normalise(nameOf(itemName))
+  if (!wanted || wanted === 'nothing') return -1
+  return TIER_ITEM_NAMES.findIndex(names =>
+    names.some(name => normalise(name) === wanted)
+  )
+}
+
+/**
+ * Pick the best reward out of the item strings the server handed back.
+ *
+ * @param itemNames what Roller.GetTreasureReward returned, one entry per chest
+ * @returns the rarest tier found as its entry in R — pass it straight to
+ *          playReveal as `reward` — or null when the batch held only "Nothing"
+ */
+function bestReward(itemNames) {
+  let best = -1
+  for (const entry of itemNames ?? []) {
+    const tier = tierIndexOfItem(entry)
+    if (tier >= 0 && (best === -1 || tier < best)) best = tier
+  }
+  return best === -1 ? null : R[best]
 }
 
 // Slot "ping" animation when a reward count goes up

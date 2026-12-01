@@ -46,9 +46,21 @@ export class PirateChestApi {
     localStorage.removeItem('token')
   }
 
-  /** GET /me — which user does the current token belong to? */
-  async me() {
 
+  async rollFixed(amount) {
+    const response = await fetch(`${this.baseUrl}PirateToken`, {
+    method: "POST",
+    headers: {
+        "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+        value: amount
+    })
+});
+
+  const data = await response.json();
+  return(data);
+      
   }
 
   async validateToken(token) {

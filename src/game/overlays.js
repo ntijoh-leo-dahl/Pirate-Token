@@ -61,7 +61,7 @@ function paintSingleDrop(drop) {
       `<b style="color:${reward.c}">${drop.item.name}</b>` +
       `<div class="mute">${drop.item.type}</div>` +
       (drop.dupe
-        ? '<div class="mute">Already owned this week — no new reward</div>'
+        ? '<div class="mute">Already owned — no new reward</div>'
         : '<div class="mute">New treasure!</div>')
   )
   return { reward, isBatch: false, item: drop.item }
@@ -181,7 +181,7 @@ export function showBanner(reward, isBatch, item) {
   if (reward.id === 'token') {
     setResultHtml(
       '<div style="font-size:30px">🪙</div>' +
-        `<b style="color:${TOKEN_HEADLINE}">Pirate Shop Access (2026) + (2027)</b>` +
+        `<b style="color:${TOKEN_HEADLINE}">Pirate Shop Access (2026 + 2027)</b>` +
         '<div class="mute">Your whole squad gets it too. Item Shop → “Plunder the Item Shop” → ' +
         'Activate Now. 2026 token must be activated by Dec 15, 2026.</div>'
     )
