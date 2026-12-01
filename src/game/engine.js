@@ -61,12 +61,6 @@ export function toggleAuto() {
   }, AUTO_TICK_MS)
 }
 
-/** Let the weekly treasures drop again, as if a new week had started. */
-export function newWeek() {
-  S.owned.clear()
-  setResultMessage('New week — weekly treasures can drop again.')
-}
-
 /** Wipe every counter back to zero. */
 export function resetAll() {
   stopAuto()
